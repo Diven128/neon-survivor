@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>NEON SURVIVOR — screenshot stage</title>
+<link rel="stylesheet" href="../style.css" />
+<style>
+  html, body { margin: 0; background: #03050a; overflow: hidden; }
+  #selftest { display: none; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="selftest">PENDING</div>
+<script src="../game.js"></script>
+<script>
+/* 截图用的舞台页：加载真实 game.js，把状态摆到指定场景后交给 rAF 渲染。
+   用法：shot.html?scene=play|boss|talents|over|daily */
+(function () {
+  "use strict";
+  const params = new URLSearchParams(location.search);
+  const scene = params.get("scene") || "play";
+  const g = window.NeonSurvivor;
+  if (!g) return;
+
+  window.dispatchEvent(new Event("resize"));
+
+  if (scene === "menu") return;
+  if (scene === "codex") {
+    g.G.state = "menu";
+    g.G.codexOpen = true;
+    return;
+  }
+
+  function spawn(type, x, y) {
+    return g.spawnEnemy(type, x, y);
+  }
+
+  g.startGame(scene === "daily" ? "daily" : "normal");
+  g.G.player.hp = 1e6;
+  g.G.player.maxHp = 1e6;
+  g.G.msg = "";
+  g.G.msgTimer = 0;
+
+  if (scene === "play") {
+    spawn("normal", 300, -140);
+    spawn("brute", -430, 230);
+    spawn("splitter", 470, 360);
+    spawn("shooter", -520, -300);
+    spawn("normal", -180, 420);
+    g.spawnPickup("heal");
+    g.spawnPickup("overdrive");
+    g.G.score = 1820;
+    g.G.kills = 63;
+    g.G.wave = 6;
+    g.G.combo = 9;
+    g.G.comboTimer = 2.2;
+    g.G.mouse.x = 260;
+    g.G.mouse.y = -80;
+    g.G.input.firing = true;
+    for (let i = 0; i < 20; i++) g.update(1 / 60);
+    // 冻结刷怪并停火，保证燃烧/减速的视觉能留在画面里
+    g.G.waveQuota = g.G.waveSpawned;
+    g.G.input.firing = false;
+    if (g.G.enemies[0]) { g.G.enemies[0].burn = 30; g.G.enemies[0].burnDps = 4; }
+    if (g.G.enemies[1]) { g.G.enemies[1].slow = 30; g.G.enemies[1].slowFactor = 0.5; }
+    g.G.player.pending = 1;
+  } else if (scene === "boss") {
+    g.startWave(5);
+    for (let i = 0; i < 200 && !g.G.boss; i++) g.update(1 / 60);
+    if (g.G.boss) {
+      // 把 Boss 和玩家都摆到场地中央，保证同框
+      g.G.boss.x = 420;
+      g.G.boss.y = -180;
+      g.G.boss.hp = g.G.boss.maxHp * 0.34;   // 直接进入三阶段，展示多环造型
+      g.G.player.x = -80;
+      g.G.player.y = 40;
+      g.G.mouse.x = g.G.boss.x;
+      g.G.mouse.y = g.G.boss.y;
+      g.G.player.hp = 1e6;
+    }
+    g.G.score = 5400;
+    g.G.kills = 128;
+    g.G.wave = 5;
+    g.G.input.firing = true;
+    for (let i = 0; i < 90; i++) g.update(1 / 60);
+  } else if (scene === "versus") {
+    g.Net.settings.mode = "versus";
+    g.Net.role = "host";
+    g.Net.seats = {};
+    g.startCoopRun();
+    const p2 = g.newPlayer(1, 700, -520);
+    p2.name = "玩家1";
+    p2.color = "#ffb02e";
+    g.G.players.push(p2);
+    g.G.players[0].x = -700;
+    g.G.players[0].y = 520;
+    g.G.input.firing = true;
+    for (let i = 0; i < 3; i++) spawn("normal", -1100 + i * 300, -900);
+    spawn("shooter", 900, 700);
+    for (let i = 0; i < 30; i++) g.update(1 / 60);
+    g.G.waveQuota = g.G.waveSpawned;
+    g.G.input.firing = false;
+    g.G.player.pending = 1;
+  } else if (scene === "coop") {
+    const p2 = g.newPlayer(1, 420, -260);
+    g.G.players.push(p2);
+    g.G.coop = true;
+    g.G.localIndex = 0;
+    g.G.player = g.G.players[0];
+    for (let i = 0; i < 6; i++) spawn("normal", -620 + i * 240, 520);
+    spawn("brute", 640, 430);
+    g.G.input.firing = true;
+    for (let i = 0; i < 20; i++) g.update(1 / 60);
+    g.G.waveQuota = g.G.waveSpawned;
+    g.G.input.firing = false;
+  } else if (scene === "talents") {
+    g.G.player.pending = 1;
+    g.openUpgradePanel();
+  } else if (scene === "over") {
+    g.G.score = 24680;
+    g.G.kills = 312;
+    g.G.wave = 14;
+    g.G.comboBest = 41;
+    g.gameOver();
+  } else if (scene === "daily") {
+    for (let i = 0; i < 300; i++) g.update(1 / 60);
+    g.G.input.firing = true;
+  }
+})();
+</script>
+</body>
+</html>

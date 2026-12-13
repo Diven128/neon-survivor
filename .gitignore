@@ -1,0 +1,11 @@
+# 与本项目无关的目录（工作区里的其它东西）
+dsh-pomodoro/
+pomodoro-gadget/
+plugin-backup-*/
+
+# 系统 / 编辑器杂物
+Thumbs.db
+desktop.ini
+.DS_Store
+neon-survivor-web/tools/node-path.txt
+usb-recovery/
