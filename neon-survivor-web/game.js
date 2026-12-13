@@ -3093,6 +3093,26 @@
     ctx.textAlign = "left";
   }
 
+  function ifaceLabel(name) {
+    if (/radmin/i.test(name || "")) return "Radmin VPN";
+    if (/tailscale|zerotier|hamachi|wireguard|vpn/i.test(name || "")) return "VPN";
+    return "局域网";
+  }
+
+  /** 大厅里要展示的联机地址（跳过 169.254，最多 3 条） */
+  function joinTargets() {
+    const list = (Net.ipInfo && Net.ipInfo.length)
+      ? Net.ipInfo
+      : (Net.ips || []).map(function (ip) { return { ip: ip, name: "" }; });
+    return list.filter(function (t) {
+      return t.ip && t.ip.indexOf("169.254.") !== 0 && t.ip !== "127.0.0.1";
+    }).slice(0, 3);
+  }
+
+  function joinUrlFor(target) {
+    return "http://" + target.ip + ":" + Net.port + "/?lan=1";
+  }
+
   function drawLobby() {
     ctx.fillStyle = "rgba(3,6,14,0.88)";
     ctx.fillRect(0, 0, view.w, view.h);
@@ -3109,8 +3129,9 @@
     const hostText = (typeof location !== "undefined" && location.host) ? location.host : "127.0.0.1:8080";
     ctx.fillText(Net.status === "online" ? ("服务器 " + hostText) : (Net.message || "连接中…"), cx, view.h * 0.13 + 32 * hs);
 
-    const lanIp = (Net.ips && Net.ips.length) ? Net.ips[0] : "127.0.0.1";
-    const joinUrl = "http://" + lanIp + ":" + Net.port + "/?lan=1";
+    const targets = joinTargets();
+    const primary = targets.length ? targets[0] : { ip: "127.0.0.1", name: "" };
+    const joinUrl = joinUrlFor(primary);
 
     if (G.lobbyMode === "list") {
       const rooms = Net.rooms || [];
@@ -3141,6 +3162,11 @@
       ctx.fillStyle = "rgba(160,185,215,0.75)";
       ctx.font = "600 " + Math.round(14 * hs) + "px " + MONO;
       ctx.fillText("C 创建房间   ·   数字键加入   ·   ESC 返回主菜单", cx, view.h * 0.84);
+
+      ctx.fillStyle = "rgba(255,210,120,0.7)";
+      ctx.font = "600 " + Math.round(12.5 * hs) + "px " + MONO;
+      ctx.fillText("异地联机：打开房主给的地址（含 VPN 地址），不要双方都开启动器",
+        cx, view.h * 0.89);
     } else if (G.lobbyMode === "host") {
       const r = Net.room || {};
       const y = view.h * 0.30;
@@ -3165,9 +3191,24 @@
       ctx.font = "600 " + Math.round(15 * hs) + "px " + MONO;
       ctx.fillText("队友打开：" + joinUrl, cx, y + 250 * hs);
 
+      let extra = 0;
+      for (let i = 1; i < targets.length; i++) {
+        extra += 1;
+        ctx.fillStyle = "rgba(160,220,255,0.85)";
+        ctx.font = "600 " + Math.round(14 * hs) + "px " + MONO;
+        ctx.fillText("或 " + joinUrlFor(targets[i]) + "  （" + ifaceLabel(targets[i].name) + "）",
+          cx, y + (250 + extra * 22) * hs);
+      }
+
+      ctx.fillStyle = "rgba(255,210,120,0.8)";
+      ctx.font = "600 " + Math.round(12.5 * hs) + "px " + MONO;
+      ctx.fillText("同一局域网 / 同一 VPN 才能连；连不上先放行防火墙 TCP " + Net.port,
+        cx, y + (272 + extra * 22) * hs);
+
       ctx.fillStyle = "rgba(160,185,215,0.8)";
       ctx.font = "600 " + Math.round(13 * hs) + "px " + MONO;
-      ctx.fillText("M 模式 · N 房名 · G 中途加入 · 4/5 人数 · Enter 开始", cx, y + 284 * hs);
+      ctx.fillText("M 模式 · N 房名 · G 中途加入 · 4/5 人数 · Enter 开始",
+        cx, y + (296 + extra * 22) * hs);
     } else {
       const r = Net.room || {};
       ctx.fillStyle = "rgba(200,228,255,0.85)";
@@ -3184,6 +3225,13 @@
       ctx.fillStyle = rgba(COL.heal, 0.9);
       ctx.font = "600 " + Math.round(15 * hs) + "px " + MONO;
       ctx.fillText("房间地址：" + joinUrl, cx, view.h * 0.40 + 84 * hs);
+
+      for (let i = 1; i < targets.length; i++) {
+        ctx.fillStyle = "rgba(160,220,255,0.8)";
+        ctx.font = "600 " + Math.round(13.5 * hs) + "px " + MONO;
+        ctx.fillText("或 " + joinUrlFor(targets[i]) + "  （" + ifaceLabel(targets[i].name) + "）",
+          cx, view.h * 0.40 + (106 + (i - 1) * 20) * hs);
+      }
 
       ctx.fillStyle = "rgba(160,185,215,0.75)";
       ctx.font = "600 " + Math.round(14 * hs) + "px " + MONO;
@@ -3498,6 +3546,7 @@
     status: "idle",      // idle | connecting | online | error
     message: "",
     ips: [],
+    ipInfo: [],
     port: 8080,
     autoHost: false,
     autoJoin: false,
@@ -3619,6 +3668,7 @@
     if (msg.t === "hello") {
       Net.myId = msg.you;
       Net.ips = msg.ips || [];
+      Net.ipInfo = msg.ipInfo || [];
       Net.port = msg.port || 8080;
       if (msg.proto !== NET_PROTO) {
         // 旧服务进程 + 新页面（或反过来）：直接提示，不要带着错配的协议玩

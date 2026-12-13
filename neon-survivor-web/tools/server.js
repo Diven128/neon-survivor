@@ -103,17 +103,21 @@ function lanIps() {
   const nets = os.networkInterfaces();
   Object.keys(nets).forEach(function (name) {
     (nets[name] || []).forEach(function (net) {
-      if (net.family === "IPv4" && !net.internal) out.push(net.address);
+      if (net.family !== "IPv4" || net.internal) return;
+      if (net.address.indexOf("169.254.") === 0) return;   // APIPA 地址没有用
+      out.push({ ip: net.address, name: name });
     });
   });
 
-  // 常见家用/办公网段排前面，虚拟网卡（26.x / 169.254）排后面
-  function rank(ip) {
+  // 物理局域网优先，VPN 次之（Radmin / Tailscale / ZeroTier 等），其余最后
+  function rank(info) {
+    const ip = info.ip;
+    const name = (info.name || "").toLowerCase();
     if (ip.indexOf("192.168.") === 0) return 0;
     if (ip.indexOf("10.") === 0) return 1;
     if (/^172\.(1[6-9]|2\d|3[01])\./.test(ip)) return 2;
-    if (ip.indexOf("169.254.") === 0) return 4;
-    return 3;
+    if (/radmin|vpn|tailscale|zerotier|hamachi|wireguard/.test(name)) return 3;
+    return 4;
   }
   out.sort(function (a, b) { return rank(a) - rank(b); });
   return out;
@@ -821,7 +825,15 @@ server.on("upgrade", function (req, socket) {
   socket.on("error", function () { conn.destroy(); });
   socket.on("close", function () { conn.destroy(); });
 
-  conn.send({ t: "hello", you: conn.id, ips: lanIps(), port: PORT, proto: PROTO });
+  const ifaces = lanIps();
+  conn.send({
+    t: "hello",
+    you: conn.id,
+    ips: ifaces.map(function (i) { return i.ip; }),
+    ipInfo: ifaces,
+    port: PORT,
+    proto: PROTO
+  });
 
   // 5 秒内没有协议握手就断开，页面上会提示刷新
   conn.protoTimer = setTimeout(function () {

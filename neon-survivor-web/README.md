@@ -34,6 +34,16 @@
 > 需要 Node.js 18+；如果 Node 不在 PATH，可以把可执行文件路径写进 `tools/node-path.txt`。
 > 非 Windows 环境直接 `node tools/server.js`，然后打开 `http://<本机IP>:8787/`。
 
+### 异地联机（Radmin VPN / ZeroTier / Tailscale）
+
+1. 双方加入**同一个虚拟局域网**（例如 Radmin VPN 的同一个网络），确认双方都在线。
+2. 房主启动后，大厅会列出**所有**可用地址，并标注「局域网 / Radmin VPN / VPN」。
+   把**标注 Radmin VPN 的那条**（通常是 `26.x.x.x`）发给队友，而不是 `192.168.x.x`。
+3. 队友打不开时，在**房主**机器上以管理员运行 [`tools/放行防火墙.bat`](tools/放行防火墙.bat)，
+   或在 Windows 防火墙里放行 TCP 8787（专用 + 公用网络）。
+4. 验证连通性：队友浏览器打开 `http://<房主地址>:8787/__health`，能看到 JSON 就说明通了。
+5. **只有房主运行启动器**；双方都运行会各自看到自己的房间，互相找不到。
+
 <p align="center">
   <img src="tools/shots/coop.png" width="49%" alt="合作模式">
   <img src="tools/shots/codex.png" width="49%" alt="图鉴">

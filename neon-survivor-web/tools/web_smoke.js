@@ -1284,6 +1284,11 @@ async function lanPhase() {
   try {
     check("host auto-connects and creates a room",
       await waitFor(function () { return hg.Net.role === "host"; }, 6000), hg.Net.message);
+    check("server reports its interface list",
+      hg.Net.ipInfo.length >= 1 && hg.Net.ipInfo.length === hg.Net.ips.length,
+      "n=" + hg.Net.ipInfo.length);
+    check("link-local addresses are filtered out",
+      hg.Net.ipInfo.every(function (i) { return i.ip.indexOf("169.254.") !== 0; }));
     check("guest auto-joins the only room",
       await waitFor(function () { return gg.Net.role === "guest"; }, 6000));
     check("host sees both members in the roster",
