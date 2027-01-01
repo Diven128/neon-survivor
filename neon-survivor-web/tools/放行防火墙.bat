@@ -3,7 +3,7 @@ setlocal
 set PORT=%~1
 if "%PORT%"=="" set PORT=8787
 
-REM 需要管理员权限：放行局域网服务端口（默认 8787）
+REM ???????????????????? 8787?
 net session >nul 2>&1
 if errorlevel 1 (
   powershell -NoProfile -ExecutionPolicy Bypass -Command "Start-Process -FilePath '%~f0' -ArgumentList '%PORT%' -Verb RunAs"

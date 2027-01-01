@@ -13,13 +13,13 @@
 | `sim_host.js` | 无头模拟：把 `game.js` 装进 vm 沙箱，供服务端 60Hz 驱动 | 模块 |
 | `局域网联机.bat` | **一键联机**：等服务器就绪 + 打开浏览器 + 自动建房；已有健康服务则直接复用 | 浏览器窗口 |
 | `放行防火墙.bat` | 以管理员身份为 TCP 8787（或指定端口）添加入站放行规则，供异地/VPN 联机 | 防火墙规则 |
-| `serve.bat` | 只起服务（默认 8787），并打印本机 IPv4；优先用 `node`，没有则读 `tools/node-path.txt` 里的可执行文件 | — |
+| `serve.bat` | 只起服务（默认 8787），并打印本机 IPv4；依次找 node-path.txt、tools\node\node.exe、常见安装目录、PATH 里的 node；不联网下载 | — |
 | `ws_test.js` | 服务端协议测试：建房 / 加入 / 开局 / 快照 / 房主顺延 / 结束投票 | `WS-TEST-OK` |
 | `browser_lan_test.js` | 真实浏览器端到端：两个 Edge 进程 + CDP 按键，验证联机同步 | `BROWSER-LAN-OK` |
 | `shots/` | 截图产物（菜单/战斗/Boss/选卡/合作/对抗/结算/图鉴） | PNG |
 
 备注：
 
-- 没有全局 `node` 时，把可执行文件路径写进 `tools/node-path.txt`（已被 gitignore），`serve.bat` 会读取；测试脚本本身用 `node` 运行。
+- 没有全局 `node` 时，把可执行文件路径写进 `tools/node-path.txt`（已被 gitignore，失效自动忽略），或放便携 `node.exe` 到 `tools\node\`；`serve.bat` 会读取。测试脚本本身用 `node` 运行。
 - `screenshots.bat` 的浏览器 profile 写在 `%TEMP%\neon-shotprof`，不落进仓库。
 

@@ -6,7 +6,7 @@
 ## 开发环境
 
 - **浏览器**：Edge / Chrome（`index.html` 直接打开即可）。
-- **Node.js 18+**：跑 `tools/server.js` 和测试脚本。没有全局 Node 时，可以把一个支持 Node 模式的可执行文件路径写进 `tools/node-path.txt`（该文件已被 gitignore），`tools/serve.bat` 会自动读取；否则回退到 PATH 里的 `node`。
+- **Node.js 18+**：跑 `tools/server.js` 和测试脚本。完全离线，不会下载任何东西；没有全局 Node 时，把路径写进 `tools/node-path.txt`（已 gitignore，失效会被忽略），或放一个便携 `node.exe` 到 `tools\node\`（已 gitignore）。
 - **Python 3**：仅 `tools/check_syntax.py` 需要。
 - **本机历史环境**（仅记录，不属于仓库内容）：PortableGit 在 `C:\Users\admin\PortableGit`；早期用 Electron 的 Node 模式跑测试。
 - **端口**：默认 8787，按 `0.0.0.0` 真实占用探测，被占则顺延到 8820；实际端口写入 `%TEMP%\neon-survivor-lan-port.txt`。`tools/局域网联机.bat` 通过 `/__proto` 判断已有服务是否同协议，旧版会先 `/__stop` 再重启。
